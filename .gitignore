@@ -1,0 +1,22 @@
+## .NET Build Artifacts
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.cache
+.vs/
+.vscode/
+
+## Local SQLite Database Files
+src/InventoryManagement.Web/App_Data/*.db
+src/InventoryManagement.Web/App_Data/*.db-shm
+src/InventoryManagement.Web/App_Data/*.db-wal
+
+## Test Results
+TestResults/
+*.trx
+*.coverage
+
+## OS Files
+Thumbs.db
+.DS_Store

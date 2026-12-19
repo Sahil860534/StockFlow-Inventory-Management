@@ -1,0 +1,60 @@
+@model AuditLogListViewModel
+@{
+    ViewData["Title"] = "Audit Logs";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Security Audit Logs</h1>
+        <p class="page-subtitle">Automatically captured by AuditLoggingMiddleware for every POST, PUT, PATCH, and DELETE request.</p>
+    </div>
+    <div class="actions-row">
+        <a asp-action="AuditLogs" class="btn @(string.IsNullOrEmpty(Model.MethodFilter) ? "btn-primary" : "btn-secondary") btn-sm">All</a>
+        <a asp-action="AuditLogs" asp-route-method="POST" class="btn @(Model.MethodFilter == "POST" ? "btn-primary" : "btn-secondary") btn-sm">POST</a>
+        <a asp-action="AuditLogs" asp-route-method="PUT" class="btn @(Model.MethodFilter == "PUT" ? "btn-primary" : "btn-secondary") btn-sm">PUT</a>
+        <a asp-action="AuditLogs" asp-route-method="DELETE" class="btn @(Model.MethodFilter == "DELETE" ? "btn-primary" : "btn-secondary") btn-sm">DELETE</a>
+    </div>
+</div>
+
+<section class="panel panel-flush">
+    <div tabindex="0" role="region" aria-labelledby="audit-caption" class="table-wrapper">
+        <table class="data-table">
+            <caption id="audit-caption">Recent 100 Mutating Requests</caption>
+            <thead>
+                <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Correlation ID</th>
+                    <th>User</th>
+                    <th>Method</th>
+                    <th>Path</th>
+                    <th class="num">Status</th>
+                    <th class="num">Duration</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Logs.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="muted" style="text-align:center; padding: 2rem;">No audit entries recorded yet. Perform a create, edit, or stock action to see middleware capture it.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var log in Model.Logs)
+                    {
+                        var statusClass = log.StatusCode >= 400 ? "badge-out" : log.StatusCode >= 300 ? "badge-adjust" : "badge-ok";
+                        <tr>
+                            <th class="mono">@log.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</th>
+                            <td data-label="CID" class="mono muted">@log.CorrelationId</td>
+                            <td data-label="User">@log.UserEmail <span class="badge badge-neutral">@log.UserRole</span></td>
+                            <td data-label="Method"><span class="mono"><strong>@log.HttpMethod</strong></span></td>
+                            <td data-label="Path" class="mono">@log.Path</td>
+                            <td data-label="Status" class="num"><span class="badge @statusClass">@log.StatusCode</span></td>
+                            <td data-label="Duration" class="num mono">@log.DurationMs ms</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

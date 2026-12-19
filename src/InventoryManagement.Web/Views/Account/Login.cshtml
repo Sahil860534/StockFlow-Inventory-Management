@@ -1,0 +1,122 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign In";
+}
+
+<section class="auth-showcase" aria-label="StockFlow sign in">
+    <div class="auth-hero">
+        <div class="auth-hero-brand">
+            <span class="logo-mark logo-mark-lg" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                    <path d="m3.3 7 8.7 5 8.7-5" />
+                    <path d="M12 22V12" />
+                </svg>
+            </span>
+            <div>
+                <strong>StockFlow</strong>
+                <span>Inventory Control Tower</span>
+            </div>
+        </div>
+
+        <div class="auth-hero-copy">
+            <span class="hero-pill"><span class="live-dot" aria-hidden="true"></span> ASP.NET Core 8 &middot; Full Stack</span>
+            <h1>Precision inventory control built for real-world scale.</h1>
+            <p>Role-based operations backed by dual <strong>Entity Framework Core</strong> &amp; <strong>ADO.NET</strong> data access, atomic stock transactions, and a 9-stage secure middleware pipeline.</p>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+            <div class="hero-metric">
+                <small>Data Layer</small>
+                <strong>EF Core + ADO.NET</strong>
+            </div>
+            <div class="hero-metric">
+                <small>Security</small>
+                <strong>PBKDF2 &middot; CSP &middot; RBAC</strong>
+            </div>
+            <div class="hero-metric">
+                <small>Schema</small>
+                <strong>Versioned Migrations</strong>
+            </div>
+        </div>
+
+        <div class="hero-graphic" aria-hidden="true">
+            <svg viewBox="0 0 420 96" fill="none">
+                <path d="M0 78 C 55 72, 70 30, 125 42 C 175 52, 200 16, 255 28 C 310 40, 345 12, 420 22" stroke="url(#sfLine)" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M0 78 C 55 72, 70 30, 125 42 C 175 52, 200 16, 255 28 C 310 40, 345 12, 420 22 L420 96 L0 96 Z" fill="url(#sfFill)" />
+                <circle cx="125" cy="42" r="4" fill="#10b981" />
+                <circle cx="255" cy="28" r="4" fill="#38bdf8" />
+                <circle cx="420" cy="22" r="4" fill="#10b981" />
+                <defs>
+                    <linearGradient id="sfLine" x1="0" y1="0" x2="420" y2="0" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#10b981" />
+                        <stop offset="0.55" stop-color="#38bdf8" />
+                        <stop offset="1" stop-color="#10b981" />
+                    </linearGradient>
+                    <linearGradient id="sfFill" x1="0" y1="12" x2="0" y2="96" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#10b981" stop-opacity="0.28" />
+                        <stop offset="1" stop-color="#10b981" stop-opacity="0" />
+                    </linearGradient>
+                </defs>
+            </svg>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.85rem; font-size:0.78rem; color:#94a3b8;">
+                <span>Engineered by <strong style="color:#e2e8f0;">Sahil Rane</strong></span>
+                <span>.NET 8 Full Stack &middot; 2026</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="auth-panel">
+        <div class="auth-card-inner">
+            <div>
+                <h1 id="login-heading" style="margin:0; font-size:1.55rem; letter-spacing:-0.02em;">Sign in to Control Tower</h1>
+                <p class="muted" style="margin:0.25rem 0 0;">Select a demo role below or enter your credentials.</p>
+            </div>
+
+            <div class="role-picker" aria-label="Demo role accounts">
+                <button type="button" class="role-tile" data-demo-email="admin@stockflow.local" data-demo-pass="Admin@123">
+                    <span class="role-badge role-admin">Admin</span>
+                    <strong>Full Control</strong>
+                    <small>Users, Audits, Migrations</small>
+                </button>
+                <button type="button" class="role-tile" data-demo-email="manager@stockflow.local" data-demo-pass="Manager@123">
+                    <span class="role-badge role-manager">Manager</span>
+                    <strong>Operations</strong>
+                    <small>CRUD, Reports, CSV</small>
+                </button>
+                <button type="button" class="role-tile" data-demo-email="staff@stockflow.local" data-demo-pass="Staff@123">
+                    <span class="role-badge role-staff">Staff</span>
+                    <strong>Floor Ops</strong>
+                    <small>Stock In / Out Ledger</small>
+                </button>
+            </div>
+
+            <form asp-controller="Account" asp-action="Login" method="post" aria-labelledby="login-heading">
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert"></div>
+
+                <div class="field" style="margin-block-end: 0.9rem;">
+                    <label asp-for="Email">Email address <span class="req" aria-hidden="true">*</span></label>
+                    <input asp-for="Email" type="email" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" required autofocus placeholder="you@stockflow.local" />
+                    <span asp-validation-for="Email" class="field-validation-error"></span>
+                </div>
+
+                <div class="field" style="margin-block-end: 0.9rem;">
+                    <label asp-for="Password">Password <span class="req" aria-hidden="true">*</span></label>
+                    <div class="password-wrap">
+                        <input asp-for="Password" type="password" autocomplete="current-password" enterkeyhint="done" required placeholder="••••••••" />
+                        <button type="button" class="password-toggle" data-toggle-password="Password" aria-pressed="false" aria-label="Show password">Show</button>
+                    </div>
+                    <span asp-validation-for="Password" class="field-validation-error"></span>
+                </div>
+
+                <label class="checkbox-row" style="margin-block-end: 1.15rem;">
+                    <input asp-for="RememberMe" type="checkbox" />
+                    <span>Keep me signed in for 72 hours</span>
+                </label>
+
+                <button type="submit" class="btn btn-primary btn-block btn-lg">Enter Control Tower &rarr;</button>
+            </form>
+        </div>
+    </div>
+</section>

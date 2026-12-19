@@ -1,0 +1,91 @@
+@model List<User>
+@{
+    ViewData["Title"] = "Users & Roles";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Users &amp; Role Management</h1>
+        <p class="page-subtitle">Provision accounts and control Role-Based Access (Admin, Manager, Staff).</p>
+    </div>
+</div>
+
+<section class="panel" aria-labelledby="add-user-heading">
+    <div class="panel-header">
+        <h2 id="add-user-heading">Create User Account</h2>
+    </div>
+    <form asp-action="CreateUser" method="post" class="form-grid">
+        <div class="field">
+            <label for="u-name">Full name <span class="req" aria-hidden="true">*</span></label>
+            <input id="u-name" name="FullName" type="text" required maxlength="120" />
+        </div>
+        <div class="field">
+            <label for="u-email">Email <span class="req" aria-hidden="true">*</span></label>
+            <input id="u-email" name="Email" type="email" required maxlength="180" autocomplete="off" />
+        </div>
+        <div class="field">
+            <label for="u-pass">Temporary password <span class="req" aria-hidden="true">*</span></label>
+            <input id="u-pass" name="Password" type="password" required minlength="8" autocomplete="new-password" />
+            <span class="hint">Minimum 8 characters. Hashed with PBKDF2 (ASP.NET Core PasswordHasher).</span>
+        </div>
+        <div class="field">
+            <label for="u-role">Role <span class="req" aria-hidden="true">*</span></label>
+            <select id="u-role" name="Role">
+                <option value="Staff">Staff</option>
+                <option value="Manager">Manager</option>
+                <option value="Admin">Admin</option>
+            </select>
+        </div>
+        <div class="span-2">
+            <button type="submit" class="btn btn-primary">+ Create User</button>
+        </div>
+    </form>
+</section>
+
+<section class="panel panel-flush">
+    <div tabindex="0" role="region" aria-labelledby="users-caption" class="table-wrapper">
+        <table class="data-table">
+            <caption id="users-caption">System Users (@Model.Count)</caption>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Last Login (UTC)</th>
+                    <th class="num">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr>
+                        <th>@u.FullName</th>
+                        <td data-label="Email" class="mono">@u.Email</td>
+                        <td data-label="Role">
+                            <form asp-action="UpdateRole" asp-route-id="@u.Id" method="post" class="actions-row" style="gap:0.35rem;">
+                                <select name="role" aria-label="Role for @u.FullName" style="min-block-size:32px; padding:0.2rem 0.45rem; font-size:0.82rem; border:1px solid var(--border-strong); border-radius:6px;">
+                                    <option value="Admin" selected="@(u.Role == UserRole.Admin)">Admin</option>
+                                    <option value="Manager" selected="@(u.Role == UserRole.Manager)">Manager</option>
+                                    <option value="Staff" selected="@(u.Role == UserRole.Staff)">Staff</option>
+                                </select>
+                                <button type="submit" class="btn btn-secondary btn-sm">Update</button>
+                            </form>
+                        </td>
+                        <td data-label="Status">
+                            <span class="badge @(u.IsActive ? "badge-ok" : "badge-out")">@(u.IsActive ? "Active" : "Disabled")</span>
+                        </td>
+                        <td data-label="Last Login" class="mono muted">@(u.LastLoginAt?.ToString("yyyy-MM-dd HH:mm") ?? "Never")</td>
+                        <td data-label="Actions">
+                            <div class="table-actions">
+                                <form asp-action="ToggleUserActive" asp-route-id="@u.Id" method="post" class="inline-form">
+                                    <button type="submit" class="btn btn-ghost btn-sm">@(u.IsActive ? "Disable" : "Enable")</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

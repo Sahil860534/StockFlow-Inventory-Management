@@ -1,0 +1,71 @@
+@model List<Category>
+@{
+    ViewData["Title"] = "Categories";
+    var isAdmin = User.IsInRole("Admin");
+}
+
+<div class="page-header">
+    <div>
+        <h1>Categories</h1>
+        <p class="page-subtitle">Organize products into structured groups with referential integrity (DeleteBehavior.Restrict).</p>
+    </div>
+</div>
+
+<section class="panel" aria-labelledby="add-cat-heading">
+    <div class="panel-header">
+        <h2 id="add-cat-heading">Add Category</h2>
+    </div>
+    <form asp-action="Create" method="post" class="filter-bar">
+        <div class="field">
+            <label for="cat-name">Name <span class="req" aria-hidden="true">*</span></label>
+            <input id="cat-name" name="name" type="text" required maxlength="100" placeholder="e.g. Audio &amp; Video" />
+        </div>
+        <div class="field field-wide">
+            <label for="cat-desc">Description</label>
+            <input id="cat-desc" name="description" type="text" maxlength="300" placeholder="Short description of products in this group..." />
+        </div>
+        <button type="submit" class="btn btn-primary">+ Create Category</button>
+    </form>
+</section>
+
+<section class="panel panel-flush">
+    <div tabindex="0" role="region" aria-labelledby="categories-caption" class="table-wrapper">
+        <table class="data-table">
+            <caption id="categories-caption">All Categories (@Model.Count)</caption>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th class="num">Products</th>
+                    <th class="num">Units in Stock</th>
+                    @if (isAdmin)
+                    {
+                        <th class="num">Actions</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var cat in Model)
+                {
+                    var units = cat.Products.Where(p => p.IsActive).Sum(p => p.Quantity);
+                    <tr>
+                        <th>@cat.Name</th>
+                        <td data-label="Description" class="muted">@(cat.Description ?? "—")</td>
+                        <td data-label="Products" class="num">@cat.Products.Count</td>
+                        <td data-label="Units" class="num">@units</td>
+                        @if (isAdmin)
+                        {
+                            <td data-label="Actions">
+                                <div class="table-actions">
+                                    <form asp-action="Delete" asp-route-id="@cat.Id" method="post" class="inline-form">
+                                        <button type="submit" class="btn btn-ghost btn-sm text-danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

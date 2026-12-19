@@ -1,0 +1,87 @@
+@model ProductFormViewModel
+@{
+    ViewData["Title"] = $"Edit {Model.SKU}";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Edit Product &mdash; <span class="mono">@Model.SKU</span></h1>
+        <p class="page-subtitle">Update catalog metadata. Stock quantity changes are recorded via the atomic transaction ledger.</p>
+    </div>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">&larr; Back to Details</a>
+</div>
+
+<section class="panel">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" aria-label="Edit product form">
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="Quantity" />
+        <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert"></div>
+
+        <div class="form-grid">
+            <div class="field">
+                <label asp-for="SKU">SKU <span class="req" aria-hidden="true">*</span></label>
+                <input asp-for="SKU" required maxlength="40" autocorrect="off" autocapitalize="characters" spellcheck="false" />
+                <span asp-validation-for="SKU" class="field-validation-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Name">Product name <span class="req" aria-hidden="true">*</span></label>
+                <input asp-for="Name" required maxlength="160" />
+                <span asp-validation-for="Name" class="field-validation-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="CategoryId">Category <span class="req" aria-hidden="true">*</span></label>
+                <select asp-for="CategoryId" asp-items="Model.Categories" required></select>
+                <span asp-validation-for="CategoryId" class="field-validation-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="SupplierId">Supplier</label>
+                <select asp-for="SupplierId" asp-items="Model.Suppliers">
+                    <option value="">No supplier assigned</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label asp-for="UnitPrice">Unit price ($) <span class="req" aria-hidden="true">*</span></label>
+                <input asp-for="UnitPrice" type="number" step="0.01" min="0.01" required />
+                <span asp-validation-for="UnitPrice" class="field-validation-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Location">Warehouse location</label>
+                <input asp-for="Location" maxlength="60" />
+            </div>
+
+            <div class="field">
+                <label>Current Stock (Read-only)</label>
+                <input type="text" value="@Model.Quantity units" disabled />
+                <span class="hint">Use <a asp-controller="Transactions" asp-action="Create" asp-route-productId="@Model.Id">Record Stock Movement</a> to adjust stock safely.</span>
+            </div>
+
+            <div class="field">
+                <label asp-for="ReorderLevel">Reorder threshold</label>
+                <input asp-for="ReorderLevel" type="number" min="0" required />
+                <span asp-validation-for="ReorderLevel" class="field-validation-error"></span>
+            </div>
+
+            <div class="field span-2">
+                <label asp-for="Description">Description</label>
+                <textarea asp-for="Description" maxlength="500"></textarea>
+            </div>
+
+            <div class="span-2">
+                <label class="checkbox-row">
+                    <input asp-for="IsActive" type="checkbox" />
+                    <span>Active in catalog</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="actions-row" style="margin-block-start: 1.25rem;">
+            <button type="submit" class="btn btn-primary">Save changes</button>
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-ghost">Cancel</a>
+        </div>
+    </form>
+</section>

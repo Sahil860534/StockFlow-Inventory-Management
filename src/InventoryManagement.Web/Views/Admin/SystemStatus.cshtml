@@ -1,0 +1,84 @@
+@model SystemStatusViewModel
+@{
+    ViewData["Title"] = "Migrations & Middleware Pipeline";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Migrations &amp; Middleware Pipeline</h1>
+        <p class="page-subtitle">Inspect live EF Core schema migrations and test the HTTP security middleware headers in real time.</p>
+    </div>
+    <div class="actions-row">
+        <button type="button" class="btn btn-primary" id="btn-probe-headers">Run Live Security Header Probe</button>
+    </div>
+</div>
+
+<!-- Live Security Header Probe Output -->
+<section class="panel" id="probe-results-panel" hidden aria-live="polite">
+    <div class="panel-header">
+        <h2>Live Middleware Response Inspection</h2>
+        <span class="badge badge-ok" id="probe-status">HTTP 200</span>
+    </div>
+    <div class="probe-grid" id="probe-grid"></div>
+</section>
+
+<section class="grid-kpi">
+    <article class="kpi-card kpi-accent-emerald">
+        <span class="kpi-label">Applied Migrations</span>
+        <span class="kpi-value text-success">@Model.AppliedMigrations.Count</span>
+        <span class="kpi-foot">@Model.PendingMigrations.Count pending</span>
+    </article>
+    <article class="kpi-card kpi-accent-cyan">
+        <span class="kpi-label">Catalog Records</span>
+        <span class="kpi-value">@Model.ProductsCount</span>
+        <span class="kpi-foot">@Model.CategoriesCount categories &middot; @Model.SuppliersCount suppliers</span>
+    </article>
+    <article class="kpi-card kpi-accent-slate">
+        <span class="kpi-label">Ledger Transactions</span>
+        <span class="kpi-value">@Model.TransactionsCount</span>
+        <span class="kpi-foot">Atomic ADO.NET entries</span>
+    </article>
+    <article class="kpi-card kpi-accent-amber">
+        <span class="kpi-label">Audit Log Entries</span>
+        <span class="kpi-value">@Model.AuditLogsCount</span>
+        <span class="kpi-foot">@Model.UsersCount registered users</span>
+    </article>
+</section>
+
+<div class="grid-2">
+    <section class="panel" aria-labelledby="mig-heading">
+        <div class="panel-header">
+            <h2 id="mig-heading">EF Core Schema Migrations</h2>
+            <span class="mono-chip">@Model.DatabaseProvider</span>
+        </div>
+        @if (Model.AppliedMigrations.Count == 0)
+        {
+            <p class="muted">No migrations applied yet.</p>
+        }
+        else
+        {
+            <ul class="pipeline-list">
+                @foreach (var m in Model.AppliedMigrations)
+                {
+                    <li class="mono"><span class="text-success">&#10003;</span> @m</li>
+                }
+            </ul>
+        }
+        @if (Model.PendingMigrations.Count > 0)
+        {
+            <p class="text-danger" style="margin-top: 0.75rem;">Pending migrations: @string.Join(", ", Model.PendingMigrations)</p>
+        }
+    </section>
+
+    <section class="panel" aria-labelledby="pipe-heading">
+        <div class="panel-header">
+            <h2 id="pipe-heading">Active Request Middleware Pipeline</h2>
+        </div>
+        <ol class="pipeline-list">
+            @foreach (var step in Model.MiddlewarePipeline)
+            {
+                <li>@step</li>
+            }
+        </ol>
+    </section>
+</div>

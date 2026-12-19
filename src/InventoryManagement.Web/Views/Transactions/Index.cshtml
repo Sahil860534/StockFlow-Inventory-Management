@@ -1,0 +1,158 @@
+@model TransactionFilterViewModel
+@{
+    ViewData["Title"] = "Transactions";
+    var canExport = User.IsInRole("Admin") || User.IsInRole("Manager");
+}
+
+<div class="page-header">
+    <div>
+        <h1>Stock Transactions Ledger</h1>
+        <p class="page-subtitle">Immutable audit trail of stock movements committed atomically via ADO.NET transactions.</p>
+    </div>
+    <div class="actions-row">
+        @if (canExport)
+        {
+            <a asp-action="ExportCsv"
+               asp-route-fromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
+               asp-route-toDate="@Model.ToDate?.ToString("yyyy-MM-dd")"
+               asp-route-type="@Model.Type"
+               class="btn btn-secondary">Export CSV (ADO.NET)</a>
+        }
+        <a asp-action="Create" class="btn btn-primary">+ Record Movement</a>
+    </div>
+</div>
+
+<div class="chip-bar" role="navigation" aria-label="Quick transaction type filters">
+    <a class="chip @(!Model.Type.HasValue ? "is-active" : "")" asp-action="Index" asp-route-Search="@Model.Search" asp-route-ProductId="@Model.ProductId">All Movements</a>
+    <a class="chip chip-ok @(Model.Type == TransactionType.StockIn ? "is-active" : "")" asp-action="Index" asp-route-Type="StockIn" asp-route-Search="@Model.Search" asp-route-ProductId="@Model.ProductId">Stock In</a>
+    <a class="chip chip-out @(Model.Type == TransactionType.StockOut ? "is-active" : "")" asp-action="Index" asp-route-Type="StockOut" asp-route-Search="@Model.Search" asp-route-ProductId="@Model.ProductId">Stock Out</a>
+    <a class="chip chip-low @(Model.Type == TransactionType.Adjustment ? "is-active" : "")" asp-action="Index" asp-route-Type="Adjustment" asp-route-Search="@Model.Search" asp-route-ProductId="@Model.ProductId">Adjustments</a>
+</div>
+
+<section class="panel">
+    <search>
+        <form method="get" asp-action="Index" class="filter-bar">
+            <div class="field field-wide">
+                <label for="Search">Search</label>
+                <input id="Search" name="Search" type="search" value="@Model.Search" placeholder="Reference, SKU, product, notes..." />
+            </div>
+            <div class="field">
+                <label for="Type">Type</label>
+                <select id="Type" name="Type">
+                    <option value="">All types</option>
+                    <option value="StockIn" selected="@(Model.Type == TransactionType.StockIn)">Stock In</option>
+                    <option value="StockOut" selected="@(Model.Type == TransactionType.StockOut)">Stock Out</option>
+                    <option value="Adjustment" selected="@(Model.Type == TransactionType.Adjustment)">Adjustment</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="ProductId">Product</label>
+                <select id="ProductId" name="ProductId">
+                    <option value="">All products</option>
+                    @foreach (var item in Model.Products)
+                    {
+                        <option value="@item.Value" selected="@item.Selected">@item.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="FromDate">From</label>
+                <input id="FromDate" name="FromDate" type="date" value="@Model.FromDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="field">
+                <label for="ToDate">To</label>
+                <input id="ToDate" name="ToDate" type="date" value="@Model.ToDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="actions-row">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a asp-action="Index" class="btn btn-ghost">Reset</a>
+            </div>
+        </form>
+    </search>
+</section>
+
+<section class="panel panel-flush">
+    <div tabindex="0" role="region" aria-labelledby="tx-caption" class="table-wrapper">
+        <table class="data-table sortable-table" id="tx-table">
+            <caption id="tx-caption">Showing @Model.Transactions.Count of @Model.TotalItems transaction(s)</caption>
+            <thead>
+                <tr>
+                    <th scope="col" data-type="text"><button type="button" commandfor="tx-table" command="--sort" aria-description="Sortable">Reference<span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="text"><button type="button" commandfor="tx-table" command="--sort" aria-description="Sortable">Timestamp (UTC)<span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="text"><button type="button" commandfor="tx-table" command="--sort" aria-description="Sortable">Product<span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="text"><button type="button" commandfor="tx-table" command="--sort" aria-description="Sortable">Type<span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="num" data-type="number"><button type="button" commandfor="tx-table" command="--sort" aria-description="Sortable">Delta<span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="num">Before &rarr; After</th>
+                    <th scope="col" data-type="text"><button type="button" commandfor="tx-table" command="--sort" aria-description="Sortable">User<span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col">Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Transactions.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="muted" style="text-align:center; padding: 2rem;">No transactions match the selected filters.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var tx in Model.Transactions)
+                    {
+                        var badgeClass = tx.Type switch
+                        {
+                            TransactionType.StockIn => "badge-in",
+                            TransactionType.StockOut => "badge-out",
+                            _ => "badge-adjust"
+                        };
+                        <tr>
+                            <th class="mono">@tx.ReferenceNumber</th>
+                            <td data-label="Timestamp" class="mono">@tx.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td data-label="Product">
+                                <a asp-controller="Products" asp-action="Details" asp-route-id="@tx.ProductId">@tx.Product?.Name</a>
+                                <div class="muted mono" style="font-size:0.76rem;">@tx.Product?.SKU</div>
+                            </td>
+                            <td data-label="Type"><span class="badge @badgeClass">@tx.Type</span></td>
+                            <td data-label="Delta" class="num @(tx.QuantityChanged >= 0 ? "text-success" : "text-danger")" data-value="@tx.QuantityChanged">
+                                @(tx.QuantityChanged >= 0 ? "+" : "")@tx.QuantityChanged
+                            </td>
+                            <td data-label="Balance" class="num mono">@tx.QuantityBefore &rarr; @tx.QuantityAfter</td>
+                            <td data-label="User">@tx.User?.FullName</td>
+                            <td data-label="Notes" class="muted">@(tx.Notes ?? "—")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <div class="pagination">
+            <span>Page @Model.Page of @Model.TotalPages</span>
+            <div class="pagination-links">
+                @if (Model.Page > 1)
+                {
+                    <a class="btn btn-secondary btn-sm"
+                       asp-action="Index"
+                       asp-route-Search="@Model.Search"
+                       asp-route-Type="@Model.Type"
+                       asp-route-ProductId="@Model.ProductId"
+                       asp-route-FromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
+                       asp-route-ToDate="@Model.ToDate?.ToString("yyyy-MM-dd")"
+                       asp-route-Page="@(Model.Page - 1)">Previous</a>
+                }
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="btn btn-secondary btn-sm"
+                       asp-action="Index"
+                       asp-route-Search="@Model.Search"
+                       asp-route-Type="@Model.Type"
+                       asp-route-ProductId="@Model.ProductId"
+                       asp-route-FromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
+                       asp-route-ToDate="@Model.ToDate?.ToString("yyyy-MM-dd")"
+                       asp-route-Page="@(Model.Page + 1)">Next</a>
+                }
+            </div>
+        </div>
+    }
+</section>

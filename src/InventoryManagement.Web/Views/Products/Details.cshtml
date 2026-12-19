@@ -1,0 +1,138 @@
+@model Product
+@{
+    ViewData["Title"] = Model.Name;
+    var isManagerOrAdmin = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var badge = !Model.IsActive
+        ? ("badge-neutral", "Archived")
+        : Model.Quantity == 0
+            ? ("badge-out", "Out of stock")
+            : Model.Quantity <= Model.ReorderLevel
+                ? ("badge-low", "Low stock")
+                : ("badge-ok", "In stock");
+}
+
+<div class="page-header">
+    <div>
+        <h1>@Model.Name <span class="badge @badge.Item1">@badge.Item2</span></h1>
+        <p class="page-subtitle"><span class="mono">@Model.SKU</span> &middot; @Model.Category?.Name</p>
+    </div>
+    <div class="actions-row">
+        <a asp-controller="Transactions" asp-action="Create" asp-route-productId="@Model.Id" class="btn btn-primary">Record Movement</a>
+        @if (isManagerOrAdmin)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-secondary">Edit</a>
+        }
+        <a asp-action="Index" class="btn btn-ghost">&larr; Back</a>
+    </div>
+</div>
+
+<section class="panel">
+    <dl class="detail-list">
+        <div>
+            <dt>On Hand</dt>
+            <dd>@Model.Quantity units</dd>
+        </div>
+        <div>
+            <dt>Reorder Level</dt>
+            <dd>@Model.ReorderLevel units</dd>
+        </div>
+        <div>
+            <dt>Unit Price</dt>
+            <dd>@Model.UnitPrice.ToString("C2")</dd>
+        </div>
+        <div>
+            <dt>Total Stock Value</dt>
+            <dd>@Model.StockValue.ToString("C2")</dd>
+        </div>
+        <div>
+            <dt>Supplier</dt>
+            <dd>@(Model.Supplier?.Name ?? "—")</dd>
+        </div>
+        <div>
+            <dt>Location</dt>
+            <dd>@(Model.Location ?? "—")</dd>
+        </div>
+    </dl>
+    @if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        <p class="muted" style="margin: 1rem 0 0; border-block-start: 1px solid var(--border); padding-block-start: 0.9rem;">@Model.Description</p>
+    }
+</section>
+
+@if (isManagerOrAdmin && Model.IsActive)
+{
+    <section class="panel" aria-labelledby="quick-adjust-heading">
+        <div class="panel-header">
+            <h2 id="quick-adjust-heading">Quick Stock Adjustment (Atomic ADO.NET)</h2>
+        </div>
+        <form asp-action="QuickAdjust" method="post" class="filter-bar">
+            <input type="hidden" name="productId" value="@Model.Id" />
+            <div class="field">
+                <label for="qa-type">Type</label>
+                <select id="qa-type" name="type">
+                    <option value="StockIn">Stock In (+)</option>
+                    <option value="StockOut">Stock Out (-)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="qa-qty">Quantity</label>
+                <input id="qa-qty" name="quantity" type="number" min="1" value="1" required />
+            </div>
+            <div class="field field-wide">
+                <label for="qa-notes">Notes</label>
+                <input id="qa-notes" name="notes" type="text" placeholder="Reason or PO reference..." maxlength="400" />
+            </div>
+            <button type="submit" class="btn btn-primary">Apply Movement</button>
+        </form>
+    </section>
+}
+
+<section class="panel panel-flush">
+    <div tabindex="0" role="region" aria-labelledby="product-tx-caption" class="table-wrapper">
+        <table class="data-table">
+            <caption id="product-tx-caption">Transaction History (@Model.Transactions.Count recent)</caption>
+            <thead>
+                <tr>
+                    <th>Reference</th>
+                    <th>Timestamp (UTC)</th>
+                    <th>Type</th>
+                    <th class="num">Change</th>
+                    <th class="num">Before &rarr; After</th>
+                    <th>User</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Transactions.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="muted" style="text-align:center;">No stock movements recorded yet for this product.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var tx in Model.Transactions.OrderByDescending(t => t.CreatedAt))
+                    {
+                        var badgeClass = tx.Type switch
+                        {
+                            TransactionType.StockIn => "badge-in",
+                            TransactionType.StockOut => "badge-out",
+                            _ => "badge-adjust"
+                        };
+                        <tr>
+                            <th class="mono">@tx.ReferenceNumber</th>
+                            <td data-label="Timestamp">@tx.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td data-label="Type"><span class="badge @badgeClass">@tx.Type</span></td>
+                            <td data-label="Change" class="num @(tx.QuantityChanged >= 0 ? "text-success" : "text-danger")">
+                                @(tx.QuantityChanged >= 0 ? "+" : "")@tx.QuantityChanged
+                            </td>
+                            <td data-label="Balance" class="num mono">@tx.QuantityBefore &rarr; @tx.QuantityAfter</td>
+                            <td data-label="User">@tx.User?.FullName</td>
+                            <td data-label="Notes" class="muted">@(tx.Notes ?? "—")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -1,0 +1,250 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var maxBar = Math.Max(1, Model.MonthlyMovements.Select(m => Math.Max(m.StockInUnits, m.StockOutUnits)).DefaultIfEmpty(1).Max());
+    var maxAbsNet = Math.Max(1, Model.MonthlyMovements.Select(m => Math.Abs(m.StockInUnits - m.StockOutUnits)).DefaultIfEmpty(1).Max());
+    var maxCatVal = Math.Max(1m, Model.CategoryValuations.Select(c => c.TotalValue).DefaultIfEmpty(1m).Max());
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+
+    var totalActive = Math.Max(1, Model.Summary.ActiveProducts);
+    var outCount = Model.Summary.OutOfStockCount;
+    var lowCount = Model.Summary.LowStockCount;
+    var healthyCount = Math.Max(0, Model.Summary.ActiveProducts - lowCount - outCount);
+    var healthPct = (int)Math.Round((double)healthyCount / totalActive * 100);
+
+    // SVG donut circumference for r = 52 -> 2 * pi * 52 ≈ 326.73
+    const double circ = 326.73;
+    var healthyLen = (double)healthyCount / totalActive * circ;
+    var lowLen = (double)lowCount / totalActive * circ;
+    var outLen = (double)outCount / totalActive * circ;
+    var lowOffset = -healthyLen;
+    var outOffset = -(healthyLen + lowLen);
+}
+
+<section class="command-banner" aria-label="Control tower overview">
+    <div>
+        <span class="hero-pill hero-pill-subtle"><span class="live-dot" aria-hidden="true"></span> Live Inventory Telemetry</span>
+        <h1>Operations Command Center</h1>
+        <p class="page-subtitle">Real-time stock health, movement velocity, and valuation powered by EF Core + ADO.NET.</p>
+    </div>
+    <div class="actions-row">
+        <button type="button" class="btn btn-secondary" data-open-arch>Architecture Map</button>
+        <a asp-controller="Transactions" asp-action="Create" class="btn btn-primary">+ Record Movement</a>
+        @if (canManage)
+        {
+            <a asp-controller="Products" asp-action="Create" class="btn btn-emerald">+ Add Product</a>
+        }
+    </div>
+</section>
+
+<!-- Interactive Engineering Stack Strip -->
+<section class="engine-strip" aria-label="Active backend modules">
+    <button type="button" class="engine-pill" data-open-arch><span class="ep-dot ep-emerald"></span><strong>EF Core 8</strong><span>CRUD + Migrations</span></button>
+    <button type="button" class="engine-pill" data-open-arch><span class="ep-dot ep-cyan"></span><strong>ADO.NET</strong><span>Atomic SQL Txns</span></button>
+    <button type="button" class="engine-pill" data-open-arch><span class="ep-dot ep-amber"></span><strong>RBAC</strong><span>Role Policies</span></button>
+    <button type="button" class="engine-pill" data-open-arch><span class="ep-dot ep-emerald"></span><strong>Middleware</strong><span>CSP &middot; CID &middot; Audit</span></button>
+    <a class="engine-pill" href="/swagger" target="_blank" rel="noopener"><span class="ep-dot ep-cyan"></span><strong>OpenAPI</strong><span>REST Swagger &nearr;</span></a>
+</section>
+
+<!-- KPI Row -->
+<section class="grid-kpi" aria-label="Key inventory indicators">
+    <a class="kpi-card kpi-accent-emerald kpi-link" asp-controller="Products" asp-action="Index">
+        <span class="kpi-label">Inventory Valuation</span>
+        <span class="kpi-value" data-countup="@Model.Summary.TotalInventoryValue" data-format="currency">@Model.Summary.TotalInventoryValue.ToString("C0")</span>
+        <span class="kpi-foot">@Model.Summary.ActiveProducts active SKUs &rarr;</span>
+    </a>
+    <a class="kpi-card kpi-accent-cyan kpi-link" asp-controller="Products" asp-action="Index">
+        <span class="kpi-label">Units On Hand</span>
+        <span class="kpi-value" data-countup="@Model.Summary.TotalUnitsInStock" data-format="number">@Model.Summary.TotalUnitsInStock.ToString("N0")</span>
+        <span class="kpi-foot">Across @Model.Summary.TotalProducts catalog items &rarr;</span>
+    </a>
+    <a class="kpi-card kpi-link @(Model.Summary.LowStockCount > 0 ? "kpi-accent-amber" : "kpi-accent-emerald")" asp-controller="Products" asp-action="Index" asp-route-StockStatus="low">
+        <span class="kpi-label">Low Stock Alerts</span>
+        <span class="kpi-value" data-countup="@Model.Summary.LowStockCount" data-format="number">@Model.Summary.LowStockCount</span>
+        <span class="kpi-foot">@Model.Summary.OutOfStockCount out of stock &middot; Review &rarr;</span>
+    </a>
+    <a class="kpi-card kpi-accent-slate kpi-link" asp-controller="Transactions" asp-action="Index">
+        <span class="kpi-label">30-Day Velocity</span>
+        <span class="kpi-value" data-countup="@Model.Summary.TransactionsLast30Days" data-format="number">@Model.Summary.TransactionsLast30Days</span>
+        <span class="kpi-foot">+@Model.Summary.UnitsInLast30Days in &middot; &minus;@Model.Summary.UnitsOutLast30Days out &rarr;</span>
+    </a>
+</section>
+
+<!-- Main Analytics Row: Interactive Chart + Radial Health Gauge -->
+<div class="grid-asymmetric">
+    <section class="panel" aria-labelledby="monthly-heading">
+        <div class="panel-header">
+            <div>
+                <h2 id="monthly-heading">Stock Flow Velocity</h2>
+                <p class="chart-readout" id="chart-readout">Hover or focus any month to inspect exact inflow/outflow.</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Chart display mode">
+                <button type="button" class="seg-btn is-active" data-chart-mode="split" aria-pressed="true">In / Out</button>
+                <button type="button" class="seg-btn" data-chart-mode="net" aria-pressed="false">Net</button>
+            </div>
+        </div>
+        <div class="chart-legend" aria-label="Chart legend">
+            <span data-legend-split><span class="legend-dot legend-in"></span>Received (+)</span>
+            <span data-legend-split><span class="legend-dot legend-out"></span>Dispatched (&minus;)</span>
+            <span data-legend-net hidden><span class="legend-dot legend-in"></span>Positive Net</span>
+            <span data-legend-net hidden><span class="legend-dot legend-neg"></span>Negative Net</span>
+        </div>
+        <div class="chart-bars" id="monthly-chart" data-mode="split" role="img" aria-label="Monthly comparison of units received versus units dispatched over the last 6 months">
+            @foreach (var m in Model.MonthlyMovements)
+            {
+                var net = m.StockInUnits - m.StockOutUnits;
+                var inPct = (int)Math.Round((double)m.StockInUnits / maxBar * 100);
+                var outPct = (int)Math.Round((double)m.StockOutUnits / maxBar * 100);
+                var netPct = (int)Math.Round((double)Math.Abs(net) / maxAbsNet * 100);
+                <button type="button"
+                        class="chart-col"
+                        data-month="@m.Month"
+                        data-in="@m.StockInUnits"
+                        data-out="@m.StockOutUnits"
+                        data-net="@net"
+                        data-tx="@m.TransactionCount"
+                        aria-label="@m.Month: +@m.StockInUnits in, -@m.StockOutUnits out, net @(net >= 0 ? "+" : "")@net, @m.TransactionCount transactions">
+                    <span class="bar-pair bar-mode-split">
+                        <span class="bar bar-in" style="block-size: @(Math.Max(inPct, m.StockInUnits > 0 ? 7 : 3))%;"></span>
+                        <span class="bar bar-out" style="block-size: @(Math.Max(outPct, m.StockOutUnits > 0 ? 7 : 3))%;"></span>
+                    </span>
+                    <span class="bar-pair bar-mode-net" hidden>
+                        <span class="bar @(net >= 0 ? "bar-in" : "bar-neg")" style="inline-size: 30px; block-size: @(Math.Max(netPct, net != 0 ? 9 : 3))%;"></span>
+                    </span>
+                    <span class="bar-label">@m.Month.Split(' ')[0]</span>
+                </button>
+            }
+        </div>
+    </section>
+
+    <section class="panel" aria-labelledby="health-heading">
+        <div class="panel-header">
+            <h2 id="health-heading">Warehouse Health Index</h2>
+            <span class="badge @(healthPct >= 75 ? "badge-ok" : healthPct >= 50 ? "badge-low" : "badge-out")">@healthPct% Optimal</span>
+        </div>
+
+        <div class="donut-wrap">
+            <svg class="health-donut" viewBox="0 0 140 140" role="img" aria-label="Stock health distribution: @healthyCount healthy, @lowCount low stock, @outCount out of stock">
+                <circle cx="70" cy="70" r="52" fill="none" stroke="var(--border)" stroke-width="16" />
+                <circle class="donut-seg seg-healthy" cx="70" cy="70" r="52" fill="none"
+                        stroke="#10b981" stroke-width="16"
+                        stroke-dasharray="@healthyLen.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) @circ.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                        stroke-dashoffset="0"
+                        data-donut-label="Healthy SKUs" data-donut-val="@healthyCount of @Model.Summary.ActiveProducts" />
+                <circle class="donut-seg seg-low" cx="70" cy="70" r="52" fill="none"
+                        stroke="#f59e0b" stroke-width="16"
+                        stroke-dasharray="@lowLen.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) @circ.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                        stroke-dashoffset="@lowOffset.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                        data-donut-label="Low Stock SKUs" data-donut-val="@lowCount needing reorder" />
+                <circle class="donut-seg seg-out" cx="70" cy="70" r="52" fill="none"
+                        stroke="#ef4444" stroke-width="16"
+                        stroke-dasharray="@outLen.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) @circ.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                        stroke-dashoffset="@outOffset.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                        data-donut-label="Out of Stock" data-donut-val="@outCount depleted" />
+            </svg>
+            <div class="donut-center">
+                <strong id="donut-main">@healthPct%</strong>
+                <small id="donut-sub">Healthy</small>
+            </div>
+        </div>
+
+        <div class="donut-legend">
+            <a asp-controller="Products" asp-action="Index" asp-route-StockStatus="ok"><span><i class="legend-dot" style="background:#10b981;"></i>Healthy</span><strong>@healthyCount</strong></a>
+            <a asp-controller="Products" asp-action="Index" asp-route-StockStatus="low"><span><i class="legend-dot" style="background:#f59e0b;"></i>Low Stock</span><strong>@lowCount</strong></a>
+            <a asp-controller="Products" asp-action="Index" asp-route-StockStatus="out"><span><i class="legend-dot" style="background:#ef4444;"></i>Out of Stock</span><strong>@outCount</strong></a>
+        </div>
+    </section>
+</div>
+
+<!-- Category Valuation + Urgency Watchlist + Live Timeline -->
+<div class="grid-3-ops">
+    <section class="panel" aria-labelledby="valuation-heading">
+        <div class="panel-header">
+            <h2 id="valuation-heading">Valuation by Category</h2>
+            @if (canManage)
+            {
+                <a asp-controller="Reports" asp-action="Index" class="btn btn-ghost btn-sm">Report &rarr;</a>
+            }
+        </div>
+        <div class="meter-list">
+            @foreach (var c in Model.CategoryValuations)
+            {
+                var pct = (int)Math.Round(c.TotalValue / maxCatVal * 100m);
+                <a class="meter-row meter-link" asp-controller="Products" asp-action="Index" asp-route-Search="@c.CategoryName">
+                    <div class="meter-head">
+                        <span><strong>@c.CategoryName</strong> <span class="muted">(@c.TotalUnits)</span></span>
+                        <span class="mono">@c.TotalValue.ToString("C0")</span>
+                    </div>
+                    <div class="meter-track">
+                        <div class="meter-fill" style="inline-size: @pct%;"></div>
+                    </div>
+                </a>
+            }
+        </div>
+    </section>
+
+    <section class="panel" aria-labelledby="urgency-heading">
+        <div class="panel-header">
+            <h2 id="urgency-heading">Reorder Urgency</h2>
+            <a asp-controller="Products" asp-action="Index" asp-route-StockStatus="low" class="btn btn-ghost btn-sm">View all</a>
+        </div>
+        @if (Model.LowStockItems.Count == 0)
+        {
+            <div class="empty-state" style="padding:1.25rem 0;">
+                <span class="badge badge-ok">All Clear</span>
+                <p class="muted" style="margin:0;">Every active SKU is above its reorder level.</p>
+            </div>
+        }
+        else
+        {
+            <div class="urgency-list">
+                @foreach (var item in Model.LowStockItems.Take(5))
+                {
+                    var pct = item.ReorderLevel > 0 ? Math.Min(100, (int)Math.Round((double)item.Quantity / item.ReorderLevel * 100)) : 0;
+                    <div class="urgency-item">
+                        <div class="urgency-top">
+                            <div>
+                                <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId"><strong>@item.Name</strong></a>
+                                <div class="muted mono" style="font-size:0.75rem;">@item.SKU &middot; @item.Quantity / @item.ReorderLevel units</div>
+                            </div>
+                            <a asp-controller="Transactions" asp-action="Create" asp-route-productId="@item.ProductId" asp-route-type="StockIn" class="btn btn-secondary btn-sm">Restock</a>
+                        </div>
+                        <div class="meter-track">
+                            <div class="meter-fill @(item.Quantity == 0 ? "fill-danger" : "fill-amber")" style="inline-size: @Math.Max(pct, 6)%;"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="panel" aria-labelledby="timeline-heading">
+        <div class="panel-header">
+            <h2 id="timeline-heading">Live Activity Feed</h2>
+            <a asp-controller="Transactions" asp-action="Index" class="btn btn-ghost btn-sm">Ledger &rarr;</a>
+        </div>
+        <ol class="activity-timeline">
+            @foreach (var tx in Model.RecentTransactions.Take(6))
+            {
+                var dotClass = tx.Type switch
+                {
+                    TransactionType.StockIn => "tl-in",
+                    TransactionType.StockOut => "tl-out",
+                    _ => "tl-adjust"
+                };
+                <li>
+                    <span class="tl-dot @dotClass" aria-hidden="true"></span>
+                    <div class="tl-body">
+                        <div class="tl-head">
+                            <strong>@tx.Product?.Name</strong>
+                            <span class="mono @(tx.QuantityChanged >= 0 ? "text-success" : "text-danger")">@(tx.QuantityChanged >= 0 ? "+" : "")@tx.QuantityChanged</span>
+                        </div>
+                        <div class="muted" style="font-size:0.78rem;">
+                            @tx.Type &middot; @tx.User?.FullName &middot; <span class="mono">@tx.CreatedAt.ToString("MMM dd")</span>
+                        </div>
+                    </div>
+                </li>
+            }
+        </ol>
+    </section>
+</div>

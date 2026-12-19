@@ -1,0 +1,84 @@
+@model List<Supplier>
+@{
+    ViewData["Title"] = "Suppliers";
+    var isAdmin = User.IsInRole("Admin");
+}
+
+<div class="page-header">
+    <div>
+        <h1>Suppliers</h1>
+        <p class="page-subtitle">Manage vendor relationships linked to inventory products.</p>
+    </div>
+</div>
+
+<section class="panel" aria-labelledby="add-sup-heading">
+    <div class="panel-header">
+        <h2 id="add-sup-heading">Add Supplier</h2>
+    </div>
+    <form asp-action="Create" method="post" class="form-grid">
+        <div class="field">
+            <label for="sup-name">Supplier name <span class="req" aria-hidden="true">*</span></label>
+            <input id="sup-name" name="name" type="text" required maxlength="140" />
+        </div>
+        <div class="field">
+            <label for="sup-email">Contact email</label>
+            <input id="sup-email" name="contactEmail" type="email" maxlength="180" autocomplete="email" />
+        </div>
+        <div class="field">
+            <label for="sup-phone">Phone</label>
+            <input id="sup-phone" name="phone" type="text" maxlength="40" autocomplete="tel" />
+        </div>
+        <div class="field">
+            <label for="sup-addr">Address</label>
+            <input id="sup-addr" name="address" type="text" maxlength="300" />
+        </div>
+        <div class="span-2">
+            <button type="submit" class="btn btn-primary">+ Add Supplier</button>
+        </div>
+    </form>
+</section>
+
+<section class="panel panel-flush">
+    <div tabindex="0" role="region" aria-labelledby="suppliers-caption" class="table-wrapper">
+        <table class="data-table">
+            <caption id="suppliers-caption">Registered Suppliers (@Model.Count)</caption>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Contact</th>
+                    <th>Phone</th>
+                    <th class="num">Products</th>
+                    <th>Status</th>
+                    @if (isAdmin)
+                    {
+                        <th class="num">Actions</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <th>@s.Name</th>
+                        <td data-label="Contact">@(s.ContactEmail ?? "—")</td>
+                        <td data-label="Phone">@(s.Phone ?? "—")</td>
+                        <td data-label="Products" class="num">@s.Products.Count</td>
+                        <td data-label="Status">
+                            <span class="badge @(s.IsActive ? "badge-ok" : "badge-neutral")">@(s.IsActive ? "Active" : "Inactive")</span>
+                        </td>
+                        @if (isAdmin)
+                        {
+                            <td data-label="Actions">
+                                <div class="table-actions">
+                                    <form asp-action="ToggleActive" asp-route-id="@s.Id" method="post" class="inline-form">
+                                        <button type="submit" class="btn btn-secondary btn-sm">@(s.IsActive ? "Deactivate" : "Activate")</button>
+                                    </form>
+                                </div>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

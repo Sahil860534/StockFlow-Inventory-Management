@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "Unexpected Error";
+    var cid = ViewBag.CorrelationId as string ?? "N/A";
+}
+
+<section class="panel centered-panel">
+    <div class="empty-state">
+        <div class="status-icon status-error" aria-hidden="true">!</div>
+        <h1>Something went wrong</h1>
+        <p class="muted">An unexpected error occurred while processing your request. The incident has been logged securely.</p>
+        <p class="mono-chip">Correlation ID: @cid</p>
+        <div class="actions-row">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Return to Dashboard</a>
+        </div>
+    </div>
+</section>

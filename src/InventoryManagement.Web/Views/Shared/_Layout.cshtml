@@ -1,0 +1,329 @@
+@using System.Security.Claims
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var userName = User.Identity?.Name ?? "User";
+    var userRole = User.FindFirstValue(ClaimTypes.Role) ?? "";
+    var userInitials = string.Concat(userName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    if (string.IsNullOrEmpty(userInitials)) userInitials = "U";
+    var isAdmin = User.IsInRole("Admin");
+    var isManagerOrAdmin = isAdmin || User.IsInRole("Manager");
+    string NavCurrent(string ctrl, string? act = null) =>
+        string.Equals(currentController, ctrl, StringComparison.OrdinalIgnoreCase)
+        && (act is null || string.Equals(currentAction, act, StringComparison.OrdinalIgnoreCase))
+            ? "page"
+            : null!;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — StockFlow Control Tower</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="@(isAuthenticated ? "shell-authenticated" : "shell-auth")">
+    @if (isAuthenticated)
+    {
+        <a class="skip-link" href="#main-content">Skip to main content</a>
+
+        <div class="app-shell">
+            <!-- Signature Obsidian Command Rail Sidebar -->
+            <aside class="command-rail" id="command-rail" aria-label="Primary sidebar">
+                <div class="rail-top">
+                    <a class="rail-brand" asp-controller="Home" asp-action="Index">
+                        <span class="logo-mark" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                                <path d="m3.3 7 8.7 5 8.7-5" />
+                                <path d="M12 22V12" />
+                            </svg>
+                        </span>
+                        <span class="rail-brand-text">
+                            <strong>StockFlow</strong>
+                            <small>Control Tower</small>
+                        </span>
+                    </a>
+                    <button type="button" class="rail-close" data-close-rail aria-label="Close navigation">&times;</button>
+                </div>
+
+                <div class="rail-status">
+                    <span class="live-dot" aria-hidden="true"></span>
+                    <span>System Online &middot; .NET 8</span>
+                </div>
+
+                <nav class="rail-nav" aria-label="Primary">
+                    <div class="rail-group-label">Operations</div>
+                    <ul>
+                        <li>
+                            <a asp-controller="Home" asp-action="Index" aria-current="@NavCurrent("Home")">
+                                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" /></svg>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a asp-controller="Products" asp-action="Index" aria-current="@NavCurrent("Products")">
+                                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7.5 4.27 9 5.15" /><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /><path d="m3.3 7 8.7 5 8.7-5" /><path d="M12 22V12" /></svg>
+                                <span>Products</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a asp-controller="Transactions" asp-action="Index" aria-current="@NavCurrent("Transactions")">
+                                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m17 2 4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" /><path d="m7 22-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" /></svg>
+                                <span>Transactions</span>
+                            </a>
+                        </li>
+                    </ul>
+
+                    @if (isManagerOrAdmin)
+                    {
+                        <div class="rail-group-label">Management</div>
+                        <ul>
+                            <li>
+                                <a asp-controller="Categories" asp-action="Index" aria-current="@NavCurrent("Categories")">
+                                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /><circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></svg>
+                                    <span>Categories</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a asp-controller="Suppliers" asp-action="Index" aria-current="@NavCurrent("Suppliers")">
+                                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" /></svg>
+                                    <span>Suppliers</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a asp-controller="Reports" asp-action="Index" aria-current="@NavCurrent("Reports")">
+                                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="m19 9-5 5-4-4-3 3" /></svg>
+                                    <span>Reports &amp; CSV</span>
+                                </a>
+                            </li>
+                        </ul>
+                    }
+
+                    @if (isAdmin)
+                    {
+                        <div class="rail-group-label">Security &amp; System</div>
+                        <ul>
+                            <li>
+                                <a asp-controller="Admin" asp-action="Users" aria-current="@NavCurrent("Admin", "Users")">
+                                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                                    <span>Users &amp; Roles</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a asp-controller="Admin" asp-action="AuditLogs" aria-current="@NavCurrent("Admin", "AuditLogs")">
+                                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" /><path d="m9 12 2 2 4-4" /></svg>
+                                    <span>Audit Logs</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a asp-controller="Admin" asp-action="SystemStatus" aria-current="@NavCurrent("Admin", "SystemStatus")">
+                                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" /></svg>
+                                    <span>Migrations &amp; Pipeline</span>
+                                </a>
+                            </li>
+                        </ul>
+                    }
+                </nav>
+
+                <div class="rail-footer">
+                    <button type="button" class="rail-arch-btn" data-open-arch>
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
+                        <span>Architecture Map</span>
+                    </button>
+
+                    <div class="rail-profile">
+                        <span class="avatar" aria-hidden="true">@userInitials</span>
+                        <div class="rail-profile-info">
+                            <strong>@userName</strong>
+                            <span class="role-badge role-@userRole.ToLowerInvariant()">@userRole</span>
+                        </div>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="inline-form">
+                            <button type="submit" class="rail-signout" title="Sign out" aria-label="Sign out">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" x2="9" y1="12" y2="12" /></svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </aside>
+
+            <div class="rail-backdrop" data-close-rail hidden></div>
+
+            <div class="shell-content">
+                <header class="topbar">
+                    <div class="topbar-left">
+                        <button type="button" class="mobile-menu-btn" data-open-rail aria-label="Open navigation menu">
+                            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
+                        </button>
+                        <div class="breadcrumb">
+                            <span class="muted">StockFlow</span>
+                            <span class="muted" aria-hidden="true">/</span>
+                            <strong>@ViewData["Title"]</strong>
+                        </div>
+                    </div>
+
+                    <div class="topbar-right">
+                        <button type="button" class="cmd-trigger" data-open-command aria-label="Quick search (Ctrl+K)">
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+                            <span class="cmd-label">Search SKUs or jump...</span>
+                            <kbd>Ctrl K</kbd>
+                        </button>
+
+                        <button type="button" class="icon-btn" data-open-arch title="View System Architecture" aria-label="View System Architecture">
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2" /><path d="M7 11v4a2 2 0 0 0 2 2h4" /><rect width="8" height="8" x="13" y="13" rx="2" /></svg>
+                        </button>
+
+                        <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle dark theme" title="Toggle theme">
+                            <svg class="icon-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+                            <svg class="icon-moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+                        </button>
+                    </div>
+                </header>
+
+                <main id="main-content" class="app-main">
+                    @if (TempData["Success"] is string successMsg)
+                    {
+                        <div class="alert alert-success" role="status" aria-live="polite">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><path d="m9 11 3 3L22 4" /></svg>
+                            <span>@successMsg</span>
+                            <button type="button" class="alert-close" data-dismiss-alert aria-label="Dismiss message">&times;</button>
+                        </div>
+                    }
+                    @if (TempData["Error"] is string errorMsg)
+                    {
+                        <div class="alert alert-error" role="alert">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+                            <span>@errorMsg</span>
+                            <button type="button" class="alert-close" data-dismiss-alert aria-label="Dismiss message">&times;</button>
+                        </div>
+                    }
+
+                    @RenderBody()
+                </main>
+
+                <footer class="app-footer">
+                    <div class="footer-inner">
+                        <span>Built by <strong>Sahil Rane</strong> &middot; StockFlow Control Tower &middot; ASP.NET Core 8 &middot; EF Core + ADO.NET</span>
+                        <span class="footer-links">
+                            <button type="button" class="link-btn" data-open-arch>Architecture</button>
+                            <span>&middot;</span>
+                            <a href="/swagger" target="_blank" rel="noopener">OpenAPI / Swagger</a>
+                            @if (isAdmin)
+                            {
+                                <span>&middot;</span>
+                                <a asp-controller="Admin" asp-action="SystemStatus">Migrations &amp; Pipeline</a>
+                            }
+                        </span>
+                    </div>
+                </footer>
+            </div>
+        </div>
+
+        <!-- Interactive Command Palette (Ctrl+K) -->
+        <dialog id="command-palette" class="cmd-dialog" closedby="any" aria-labelledby="cmd-palette-title">
+            <h1 id="cmd-palette-title" class="visually-hidden">Quick Search and Navigation</h1>
+            <div class="cmd-input-row">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+                <input id="cmd-input" type="search" placeholder="Search products by name/SKU, or jump to a page..." autocomplete="off" autofocus />
+                <form method="dialog">
+                    <button type="submit" class="btn btn-ghost btn-sm">Esc</button>
+                </form>
+            </div>
+            <div class="cmd-body">
+                <div class="cmd-section-title">Quick Navigation</div>
+                <ul class="cmd-list" id="cmd-nav-list">
+                    <li><a href="/">Dashboard <span class="muted">Control Tower KPIs</span></a></li>
+                    <li><a href="/Products">Products Catalog <span class="muted">Table &amp; Card views</span></a></li>
+                    <li><a href="/Transactions/Create">Record Stock Movement <span class="muted">Atomic ADO.NET</span></a></li>
+                    <li><a href="/Transactions">Transactions Ledger <span class="muted">Audit trail</span></a></li>
+                    @if (isManagerOrAdmin)
+                    {
+                        <li><a href="/Products/Create">Add New Product <span class="muted">EF Core CRUD</span></a></li>
+                        <li><a href="/Reports">Reports &amp; Analytics <span class="muted">SQL Aggregations</span></a></li>
+                    }
+                    @if (isAdmin)
+                    {
+                        <li><a href="/Admin/Users">Users &amp; Roles <span class="muted">Admin RBAC</span></a></li>
+                        <li><a href="/Admin/AuditLogs">Audit Logs <span class="muted">Middleware trail</span></a></li>
+                        <li><a href="/Admin/SystemStatus">Migrations &amp; Pipeline <span class="muted">Schema &amp; Headers</span></a></li>
+                    }
+                </ul>
+                <div class="cmd-section-title" id="cmd-products-heading" hidden>Matching Products</div>
+                <ul class="cmd-list" id="cmd-products-results"></ul>
+            </div>
+        </dialog>
+
+        <!-- Interactive Architecture Showcase Modal (Great for HR & Technical Interviews!) -->
+        <dialog id="arch-dialog" class="arch-dialog" closedby="any" aria-labelledby="arch-title">
+            <div class="arch-header">
+                <div>
+                    <span class="badge badge-in">Full-Stack .NET 8</span>
+                    <h1 id="arch-title">StockFlow System Architecture</h1>
+                    <p class="muted" style="margin:0.15rem 0 0; font-size:0.86rem;">How every HTTP request moves safely through middleware, services, EF Core, and ADO.NET.</p>
+                </div>
+                <form method="dialog">
+                    <button type="submit" class="icon-btn" aria-label="Close architecture modal">&times;</button>
+                </form>
+            </div>
+
+            <div class="arch-flow" role="img" aria-label="Request flow from Browser through Security Middleware, Controllers, Dual Data Access Layer, and SQLite Database">
+                <div class="arch-node">
+                    <span class="arch-step">01</span>
+                    <strong>Client Layer</strong>
+                    <small>Razor MVC + Fetch API<br />Strict CSP, Zero inline JS</small>
+                </div>
+                <span class="arch-arrow" aria-hidden="true">&rarr;</span>
+                <div class="arch-node arch-node-accent">
+                    <span class="arch-step">02</span>
+                    <strong>Middleware Pipeline</strong>
+                    <small>Exception &middot; CID &middot; CSP<br />RateLimit &middot; Auth &middot; Audit</small>
+                </div>
+                <span class="arch-arrow" aria-hidden="true">&rarr;</span>
+                <div class="arch-node">
+                    <span class="arch-step">03</span>
+                    <strong>RBAC Modules</strong>
+                    <small>Admin / Manager / Staff<br />MVC + OpenAPI REST</small>
+                </div>
+                <span class="arch-arrow" aria-hidden="true">&rarr;</span>
+                <div class="arch-node arch-node-emerald">
+                    <span class="arch-step">04</span>
+                    <strong>Dual Data Layer</strong>
+                    <small>EF Core (CRUD + Migrations)<br />ADO.NET (Atomic Txns + SQL)</small>
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-block-start:1rem;">
+                <div class="arch-card">
+                    <h3>Entity Framework Core</h3>
+                    <ul>
+                        <li>Async CRUD for Products, Categories, Suppliers &amp; Users</li>
+                        <li>LINQ filtering, pagination &amp; soft-delete history safety</li>
+                        <li>Migrations with unique indexes &amp; check constraints</li>
+                    </ul>
+                </div>
+                <div class="arch-card">
+                    <h3>ADO.NET (Microsoft.Data.Sqlite)</h3>
+                    <ul>
+                        <li>Explicit <code>SqliteTransaction</code> atomic balance updates</li>
+                        <li>Conditional SQL guards preventing negative stock races</li>
+                        <li>Parameterized SQL reports &amp; safe streaming CSV export</li>
+                    </ul>
+                </div>
+            </div>
+        </dialog>
+
+        <div id="toast-region" class="toast-region" role="region" aria-label="Notifications"></div>
+        <div id="sr-status" class="visually-hidden" role="status" aria-live="polite"></div>
+    }
+    else
+    {
+        <main id="main-content" class="auth-shell">
+            @RenderBody()
+        </main>
+    }
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,123 @@
+@model ReportsViewModel
+@{
+    ViewData["Title"] = "Reports & Analytics";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Inventory Analytics &amp; Reports</h1>
+        <p class="page-subtitle">Aggregated directly through parameterized ADO.NET SQL queries and DataReader streams.</p>
+    </div>
+    <div class="actions-row">
+        <a asp-controller="Transactions" asp-action="ExportCsv" class="btn btn-primary">Download Transactions CSV</a>
+    </div>
+</div>
+
+<section class="grid-kpi">
+    <article class="kpi-card kpi-primary">
+        <span class="kpi-label">Catalog Valuation</span>
+        <span class="kpi-value">@Model.Summary.TotalInventoryValue.ToString("C2")</span>
+        <span class="kpi-foot">@Model.Summary.ActiveProducts active products</span>
+    </article>
+    <article class="kpi-card">
+        <span class="kpi-label">30-Day Inflow</span>
+        <span class="kpi-value text-success">+@Model.Summary.UnitsInLast30Days</span>
+        <span class="kpi-foot">Units received</span>
+    </article>
+    <article class="kpi-card">
+        <span class="kpi-label">30-Day Outflow</span>
+        <span class="kpi-value text-danger">-@Model.Summary.UnitsOutLast30Days</span>
+        <span class="kpi-foot">Units dispatched</span>
+    </article>
+    <article class="kpi-card @(Model.Summary.LowStockCount > 0 ? "kpi-warning" : "")">
+        <span class="kpi-label">Reorder Alerts</span>
+        <span class="kpi-value">@Model.Summary.LowStockCount</span>
+        <span class="kpi-foot">@Model.Summary.OutOfStockCount out of stock</span>
+    </article>
+</section>
+
+<div class="grid-2">
+    <section class="panel panel-flush">
+        <div tabindex="0" role="region" aria-labelledby="cat-val-caption" class="table-wrapper">
+            <table class="data-table">
+                <caption id="cat-val-caption">Category Valuation Breakdown (ADO.NET)</caption>
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th class="num">SKUs</th>
+                        <th class="num">Units</th>
+                        <th class="num">Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.CategoryValuations)
+                    {
+                        <tr>
+                            <th>@c.CategoryName</th>
+                            <td data-label="SKUs" class="num">@c.ProductCount</td>
+                            <td data-label="Units" class="num">@c.TotalUnits</td>
+                            <td data-label="Value" class="num mono">@c.TotalValue.ToString("C2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel panel-flush">
+        <div tabindex="0" role="region" aria-labelledby="top-moved-caption" class="table-wrapper">
+            <table class="data-table">
+                <caption id="top-moved-caption">Top Moved Products (ADO.NET)</caption>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th class="num">Units Moved</th>
+                        <th class="num">Txns</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.TopMovedProducts)
+                    {
+                        <tr>
+                            <th><a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId">@item.Name</a></th>
+                            <td data-label="SKU" class="mono">@item.SKU</td>
+                            <td data-label="Units Moved" class="num">@item.TotalMovedUnits</td>
+                            <td data-label="Txns" class="num">@item.TransactionCount</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<section class="panel panel-flush">
+    <div tabindex="0" role="region" aria-labelledby="monthly-summary-caption" class="table-wrapper">
+        <table class="data-table">
+            <caption id="monthly-summary-caption">6-Month Stock Movement Summary</caption>
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th class="num">Stock In (Units)</th>
+                    <th class="num">Stock Out (Units)</th>
+                    <th class="num">Net Change</th>
+                    <th class="num">Transactions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in Model.MonthlyMovements)
+                {
+                    var net = m.StockInUnits - m.StockOutUnits;
+                    <tr>
+                        <th>@m.Month</th>
+                        <td data-label="In" class="num text-success">+@m.StockInUnits</td>
+                        <td data-label="Out" class="num text-danger">-@m.StockOutUnits</td>
+                        <td data-label="Net" class="num mono">@(net >= 0 ? "+" : "")@net</td>
+                        <td data-label="Transactions" class="num">@m.TransactionCount</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

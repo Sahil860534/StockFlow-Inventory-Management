@@ -1,0 +1,108 @@
+@model TransactionCreateViewModel
+@{
+    ViewData["Title"] = "Record Stock Movement";
+    var canAdjust = User.IsInRole("Admin") || User.IsInRole("Manager");
+}
+
+<div class="page-header">
+    <div>
+        <h1>Record Stock Movement</h1>
+        <p class="page-subtitle">Executes an atomic SQLite transaction via ADO.NET with live balance preview.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-secondary">&larr; Back to Ledger</a>
+</div>
+
+<div class="grid-asymmetric">
+    <section class="panel">
+        <form asp-action="Create" method="post" aria-label="Record stock movement form" id="tx-create-form">
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert"></div>
+
+            <div class="form-grid">
+                <div class="field span-2">
+                    <label asp-for="ProductId">Product <span class="req" aria-hidden="true">*</span></label>
+                    <select asp-for="ProductId" asp-items="Model.Products" required>
+                        <option value="">Select a product...</option>
+                    </select>
+                    <span asp-validation-for="ProductId" class="field-validation-error"></span>
+                </div>
+
+                <fieldset class="radio-fieldset span-2">
+                    <legend>Movement Type <span class="req" aria-hidden="true">*</span></legend>
+                    <div class="radio-group">
+                        <label class="radio-option">
+                            <input type="radio" asp-for="Type" value="StockIn" />
+                            <span>Stock In (Receive)</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" asp-for="Type" value="StockOut" />
+                            <span>Stock Out (Dispatch / Sale)</span>
+                        </label>
+                        @if (canAdjust)
+                        {
+                            <label class="radio-option">
+                                <input type="radio" asp-for="Type" value="Adjustment" />
+                                <span>Adjustment (Cycle Count)</span>
+                            </label>
+                        }
+                    </div>
+                    <span asp-validation-for="Type" class="field-validation-error"></span>
+                </fieldset>
+
+                @if (canAdjust)
+                {
+                    <fieldset class="radio-fieldset span-2" id="adjustment-direction-wrap" hidden>
+                        <legend>Adjustment Direction</legend>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" asp-for="IsPositiveAdjustment" value="true" />
+                                <span>Add to balance (+)</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" asp-for="IsPositiveAdjustment" value="false" />
+                                <span>Subtract from balance (-)</span>
+                            </label>
+                        </div>
+                    </fieldset>
+                }
+
+                <div class="field">
+                    <label asp-for="Quantity">Quantity <span class="req" aria-hidden="true">*</span></label>
+                    <input asp-for="Quantity" type="number" min="1" max="100000" required />
+                    <span asp-validation-for="Quantity" class="field-validation-error"></span>
+                </div>
+
+                <div class="field span-2">
+                    <label asp-for="Notes">Notes / Reference Reason</label>
+                    <textarea asp-for="Notes" maxlength="400" placeholder="Purchase order #, ticket ID, cycle count note..."></textarea>
+                    <span asp-validation-for="Notes" class="field-validation-error"></span>
+                </div>
+            </div>
+
+            <div class="actions-row" style="margin-block-start: 1.25rem;">
+                <button type="submit" class="btn btn-primary">Commit Transaction</button>
+                <a asp-action="Index" class="btn btn-ghost">Cancel</a>
+            </div>
+        </form>
+    </section>
+
+    <aside class="panel preview-panel" aria-live="polite" id="tx-live-preview">
+        <h2 style="margin:0 0 0.5rem; font-size:1.05rem;">Live Balance Preview</h2>
+        <p class="muted" id="txp-name" style="margin:0 0 1rem;">Select a product to preview the stock balance change.</p>
+        <div class="preview-stats">
+            <div>
+                <span class="kpi-label">Before</span>
+                <div class="kpi-value" id="txp-before">—</div>
+            </div>
+            <div>
+                <span class="kpi-label">Delta</span>
+                <div class="kpi-value" id="txp-delta">—</div>
+            </div>
+            <div>
+                <span class="kpi-label">After</span>
+                <div class="kpi-value" id="txp-after">—</div>
+            </div>
+        </div>
+        <div id="txp-warning" class="alert alert-error" style="margin-block-start:1rem;" hidden></div>
+        <p class="hint" style="margin: 1rem 0 0;">Final balance validation executes atomically inside SQLite via ADO.NET parameterized SQL.</p>
+    </aside>
+</div>

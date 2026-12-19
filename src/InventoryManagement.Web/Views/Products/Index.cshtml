@@ -1,0 +1,312 @@
+@model ProductFilterViewModel
+@{
+    ViewData["Title"] = "Products";
+    var isAdmin = User.IsInRole("Admin");
+    var isManagerOrAdmin = isAdmin || User.IsInRole("Manager");
+}
+
+<div class="page-header">
+    <div>
+        <h1>Products Catalog</h1>
+        <p class="page-subtitle">Switch between sortable table &amp; visual warehouse cards, or execute instant ADO.NET stock moves.</p>
+    </div>
+    <div class="actions-row">
+        <div class="segmented" role="group" aria-label="Catalog view mode">
+            <button type="button" class="seg-btn is-active" data-view-mode="table" aria-pressed="true">Table</button>
+            <button type="button" class="seg-btn" data-view-mode="grid" aria-pressed="false">Cards</button>
+        </div>
+        @if (isManagerOrAdmin)
+        {
+            <a asp-action="Create" class="btn btn-primary">+ New Product</a>
+        }
+    </div>
+</div>
+
+<div class="chip-bar" role="navigation" aria-label="Quick stock status filters">
+    <a class="chip @(string.IsNullOrEmpty(Model.StockStatus) ? "is-active" : "")"
+       asp-action="Index" asp-route-Search="@Model.Search" asp-route-CategoryId="@Model.CategoryId">All Products</a>
+    <a class="chip chip-ok @(Model.StockStatus == "ok" ? "is-active" : "")"
+       asp-action="Index" asp-route-StockStatus="ok" asp-route-Search="@Model.Search" asp-route-CategoryId="@Model.CategoryId">Healthy Stock</a>
+    <a class="chip chip-low @(Model.StockStatus == "low" ? "is-active" : "")"
+       asp-action="Index" asp-route-StockStatus="low" asp-route-Search="@Model.Search" asp-route-CategoryId="@Model.CategoryId">Low Stock</a>
+    <a class="chip chip-out @(Model.StockStatus == "out" ? "is-active" : "")"
+       asp-action="Index" asp-route-StockStatus="out" asp-route-Search="@Model.Search" asp-route-CategoryId="@Model.CategoryId">Out of Stock</a>
+</div>
+
+<section class="panel">
+    <search>
+        <form method="get" asp-action="Index" class="filter-bar">
+            <div class="field field-wide">
+                <label for="Search">Search</label>
+                <input id="Search" name="Search" type="search" value="@Model.Search" placeholder="Name, SKU, bin location..." autocorrect="off" spellcheck="false" />
+            </div>
+            <div class="field">
+                <label for="CategoryId">Category</label>
+                <select id="CategoryId" name="CategoryId">
+                    <option value="">All categories</option>
+                    @foreach (var cat in Model.Categories)
+                    {
+                        <option value="@cat.Value" selected="@cat.Selected">@cat.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="StockStatus">Stock status</label>
+                <select id="StockStatus" name="StockStatus">
+                    <option value="" selected="@(string.IsNullOrEmpty(Model.StockStatus))">All statuses</option>
+                    <option value="ok" selected="@(Model.StockStatus == "ok")">Healthy</option>
+                    <option value="low" selected="@(Model.StockStatus == "low")">Low stock</option>
+                    <option value="out" selected="@(Model.StockStatus == "out")">Out of stock</option>
+                </select>
+            </div>
+            <label class="checkbox-row" style="min-block-size:42px;">
+                <input type="checkbox" name="IncludeInactive" value="true" checked="@Model.IncludeInactive" />
+                <span>Show archived</span>
+            </label>
+            <div class="actions-row">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                <a asp-action="Index" class="btn btn-ghost">Reset</a>
+            </div>
+        </form>
+    </search>
+</section>
+
+<!-- TABLE VIEW -->
+<section class="panel panel-flush" id="catalog-table-view">
+    <div tabindex="0" role="region" aria-labelledby="products-caption" class="table-wrapper">
+        <table class="data-table sortable-table" id="products-table">
+            <caption id="products-caption">Showing @Model.Products.Count of @Model.TotalItems product(s)</caption>
+            <thead>
+                <tr>
+                    <th scope="col" data-type="text"><button type="button" commandfor="products-table" command="--sort" aria-description="Sortable">Product<span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="text"><button type="button" commandfor="products-table" command="--sort" aria-description="Sortable">SKU<span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="text"><button type="button" commandfor="products-table" command="--sort" aria-description="Sortable">Category<span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col">Location</th>
+                    <th scope="col" class="num" data-type="number"><button type="button" commandfor="products-table" command="--sort" aria-description="Sortable">Unit Price<span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="num" data-type="number"><button type="button" commandfor="products-table" command="--sort" aria-description="Sortable">On Hand<span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="text"><button type="button" commandfor="products-table" command="--sort" aria-description="Sortable">Status<span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="num">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Products.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="muted" style="text-align:center; padding: 2rem;">No products match your current filter.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var p in Model.Products)
+                    {
+                        var statusBadge = !p.IsActive
+                            ? ("badge-neutral", "Archived")
+                            : p.Quantity == 0
+                                ? ("badge-out", "Out of stock")
+                                : p.Quantity <= p.ReorderLevel
+                                    ? ("badge-low", "Low stock")
+                                    : ("badge-ok", "In stock");
+                        <tr data-product-row="@p.Id">
+                            <th><a asp-action="Details" asp-route-id="@p.Id">@p.Name</a></th>
+                            <td data-label="SKU" class="mono">@p.SKU</td>
+                            <td data-label="Category">@p.Category?.Name</td>
+                            <td data-label="Location">@(p.Location ?? "—")</td>
+                            <td data-label="Unit Price" class="num" data-value="@p.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)">@p.UnitPrice.ToString("C2")</td>
+                            <td data-label="On Hand" class="num" data-value="@p.Quantity" data-qty-cell>
+                                <strong data-qty-value>@p.Quantity</strong> <span class="muted">/ @p.ReorderLevel</span>
+                            </td>
+                            <td data-label="Status" data-status-cell><span class="badge @statusBadge.Item1" data-status-badge>@statusBadge.Item2</span></td>
+                            <td data-label="Actions">
+                                <div class="table-actions">
+                                    @if (p.IsActive)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-primary btn-sm"
+                                                data-quick-move
+                                                data-product-id="@p.Id"
+                                                data-product-name="@p.Name"
+                                                data-product-sku="@p.SKU"
+                                                data-product-qty="@p.Quantity"
+                                                data-product-reorder="@p.ReorderLevel">
+                                            Move
+                                        </button>
+                                    }
+                                    <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-ghost btn-sm">View</a>
+                                    @if (isManagerOrAdmin)
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-secondary btn-sm">Edit</a>
+                                    }
+                                    @if (isAdmin)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-ghost btn-sm text-danger"
+                                                data-confirm-action="@Url.Action("Delete", "Products", new { id = p.Id })"
+                                                data-confirm-title="Remove product?"
+                                                data-confirm-message="Remove '@p.Name' (@p.SKU)? If this item has transaction history, it will be safely archived instead.">
+                                            Delete
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- CARD GRID VIEW -->
+<section id="catalog-grid-view" class="product-grid" hidden aria-label="Product cards">
+    @foreach (var p in Model.Products)
+    {
+        var pct = p.ReorderLevel > 0 ? Math.Min(100, (int)Math.Round((double)p.Quantity / (p.ReorderLevel * 2.5) * 100)) : 100;
+        var fillClass = !p.IsActive ? "fill-muted" : p.Quantity == 0 ? "fill-danger" : p.Quantity <= p.ReorderLevel ? "fill-amber" : "fill-emerald";
+        var statusBadge = !p.IsActive
+            ? ("badge-neutral", "Archived")
+            : p.Quantity == 0
+                ? ("badge-out", "Out of stock")
+                : p.Quantity <= p.ReorderLevel
+                    ? ("badge-low", "Low stock")
+                    : ("badge-ok", "In stock");
+        <article class="product-card" data-product-card="@p.Id">
+            <div class="pc-top">
+                <span class="mono-chip">@p.SKU</span>
+                <span class="badge @statusBadge.Item1" data-status-badge>@statusBadge.Item2</span>
+            </div>
+            <div>
+                <h2 class="pc-title"><a asp-action="Details" asp-route-id="@p.Id">@p.Name</a></h2>
+                <p class="muted" style="margin:0.15rem 0 0; font-size:0.82rem;">@p.Category?.Name &middot; Bin @(p.Location ?? "—")</p>
+            </div>
+            <div class="pc-metrics">
+                <div>
+                    <small class="muted">On Hand</small>
+                    <strong><span data-qty-value>@p.Quantity</span> <span class="muted" style="font-weight:400;">/ @p.ReorderLevel</span></strong>
+                </div>
+                <div style="text-align:end;">
+                    <small class="muted">Unit Price</small>
+                    <strong class="mono">@p.UnitPrice.ToString("C2")</strong>
+                </div>
+            </div>
+            <div class="meter-track">
+                <div class="meter-fill @fillClass" style="inline-size: @Math.Max(pct, p.Quantity > 0 ? 8 : 2)%;"></div>
+            </div>
+            <div class="pc-actions">
+                @if (p.IsActive)
+                {
+                    <button type="button"
+                            class="btn btn-primary btn-sm"
+                            data-quick-move
+                            data-product-id="@p.Id"
+                            data-product-name="@p.Name"
+                            data-product-sku="@p.SKU"
+                            data-product-qty="@p.Quantity"
+                            data-product-reorder="@p.ReorderLevel">
+                        Quick Move
+                    </button>
+                }
+                <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-ghost btn-sm">Details</a>
+                @if (isManagerOrAdmin)
+                {
+                    <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-secondary btn-sm">Edit</a>
+                }
+            </div>
+        </article>
+    }
+</section>
+
+@if (Model.TotalPages > 1)
+{
+    <div class="panel" style="padding:0;">
+        <div class="pagination" style="border-block-start:0;">
+            <span>Page @Model.Page of @Model.TotalPages</span>
+            <div class="pagination-links">
+                @if (Model.Page > 1)
+                {
+                    <a class="btn btn-secondary btn-sm"
+                       asp-action="Index"
+                       asp-route-Search="@Model.Search"
+                       asp-route-CategoryId="@Model.CategoryId"
+                       asp-route-StockStatus="@Model.StockStatus"
+                       asp-route-IncludeInactive="@Model.IncludeInactive"
+                       asp-route-Page="@(Model.Page - 1)">Previous</a>
+                }
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="btn btn-secondary btn-sm"
+                       asp-action="Index"
+                       asp-route-Search="@Model.Search"
+                       asp-route-CategoryId="@Model.CategoryId"
+                       asp-route-StockStatus="@Model.StockStatus"
+                       asp-route-IncludeInactive="@Model.IncludeInactive"
+                       asp-route-Page="@(Model.Page + 1)">Next</a>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Instant Quick Stock Movement Modal (calls /api/transactions via ADO.NET) -->
+<dialog id="quick-stock-dialog" closedby="any" aria-labelledby="qs-title">
+    <h1 id="qs-title">Quick Stock Movement</h1>
+    <p class="muted" id="qs-subtitle" style="margin:0 0 1rem;"></p>
+
+    <form id="quick-stock-form" method="post" action="/api/transactions">
+        <input type="hidden" id="qs-product-id" value="" />
+        <input type="hidden" id="qs-current-qty" value="0" />
+        <input type="hidden" id="qs-reorder" value="0" />
+
+        <fieldset class="radio-fieldset" style="margin-block-end: 0.9rem;">
+            <legend>Movement Type</legend>
+            <div class="radio-group">
+                <label class="radio-option">
+                    <input type="radio" name="qsType" value="1" checked />
+                    <span>Stock In (+)</span>
+                </label>
+                <label class="radio-option">
+                    <input type="radio" name="qsType" value="2" />
+                    <span>Stock Out (&minus;)</span>
+                </label>
+            </div>
+        </fieldset>
+
+        <div class="field" style="margin-block-end: 0.9rem;">
+            <label for="qs-qty">Quantity</label>
+            <input id="qs-qty" type="number" min="1" max="100000" value="1" required />
+        </div>
+
+        <div class="field" style="margin-block-end: 0.9rem;">
+            <label for="qs-notes">Notes (optional)</label>
+            <input id="qs-notes" type="text" maxlength="400" placeholder="PO #, order ID, reason..." />
+        </div>
+
+        <div class="balance-preview" id="qs-preview" aria-live="polite">
+            <span class="muted">Projected balance</span>
+            <strong id="qs-preview-text">—</strong>
+        </div>
+
+        <p id="qs-error" class="field-validation-error" hidden></p>
+
+        <div class="dialog-actions">
+            <button type="button" class="btn btn-secondary" data-close-quick-stock>Cancel</button>
+            <button type="submit" class="btn btn-primary" id="qs-submit">Commit via ADO.NET</button>
+        </div>
+    </form>
+</dialog>
+
+@if (isAdmin)
+{
+    <dialog id="confirm-delete-dialog" closedby="any" aria-labelledby="confirm-delete-title">
+        <h1 id="confirm-delete-title">Confirm deletion</h1>
+        <p id="confirm-delete-message" class="muted">Are you sure?</p>
+        <div class="dialog-actions">
+            <form method="dialog">
+                <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+            </form>
+            <form id="confirm-delete-form" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-danger">Confirm</button>
+            </form>
+        </div>
+    </dialog>
+}
